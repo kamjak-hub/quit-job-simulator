@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>퇴사 시뮬레이터 · Runway 계산기</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  html, body { font-family: 'Pretendard', -apple-system, system-ui, sans-serif; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,.18), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(168,85,247,.18), transparent 60%),
+      radial-gradient(800px 500px at 50% 110%, rgba(34,211,238,.15), transparent 60%),
+      #0B0F19;
+    color: #E5E7EB;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .screen { animation: fadeUp .5s cubic-bezier(.22,.61,.36,1); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .pop { animation: pop .55s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(.92); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .glass {
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .neon-input {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 28px !important;
+    -webkit-appearance: none;
+    appearance: none;
+    background-clip: padding-box;
+    box-sizing: border-box;
+    transition: all .3s ease;
+  }
+  .neon-input:focus {
+    background: rgba(255,255,255,0.07);
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96,165,250,.18), 0 0 24px rgba(96,165,250,.35);
+    outline: none;
+  }
+  .quick-btn {
+    background: rgba(96,165,250,0.12);
+    border: 1.5px solid rgba(96,165,250,0.35);
+    border-radius: 24px !important;
+    color: #E0EBFF;
+    transition: all .2s ease;
+    min-height: 52px;
+    text-shadow: 0 0 12px rgba(96,165,250,.25);
+  }
+  .quick-btn:active { transform: scale(.96); }
+  .quick-btn:hover {
+    background: rgba(96,165,250,0.22);
+    border-color: rgba(96,165,250,0.65);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(96,165,250,.25);
+  }
+  .reset-btn {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 24px !important;
+    color: #94a3b8;
+    transition: all .2s ease;
+    min-height: 52px;
+    opacity: .8;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.05); color: #cbd5e1; opacity: 1; }
+  .reset-btn:active { transform: scale(.96); }
+  .neon-cta {
+    background: linear-gradient(135deg, #60a5fa 0%, #a855f7 50%, #22d3ee 100%);
+    border-radius: 24px !important;
+    box-shadow: 0 8px 30px rgba(96,165,250,.35), 0 0 40px rgba(168,85,247,.25);
+    transition: all .3s ease;
+  }
+  .neon-cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .ghost-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 24px !important;
+    color: #cbd5e1;
+    transition: all .2s ease;
+  }
+  .ghost-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .ghost-btn:disabled { opacity: .35; pointer-events: none; }
+  .grad-text {
+    background: linear-gradient(135deg, #60a5fa, #a855f7, #22d3ee);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .progress-bar {
+    background: linear-gradient(90deg, #60a5fa, #a855f7, #22d3ee);
+    box-shadow: 0 0 16px rgba(96,165,250,.55);
+    transition: width .45s cubic-bezier(.22,.61,.36,1);
+  }
+  /* Step slide animation */
+  .step { display: none; animation: slideIn .4s cubic-bezier(.22,.61,.36,1); }
+  .step.active { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+</head>
+<body class="min-h-screen flex justify-center">
+  <div class="w-full max-w-[480px] min-h-screen">
+
+    <!-- ============ INPUT (WIZARD) SCREEN ============ -->
+    <section id="inputScreen" class="screen px-5 pt-10 pb-16">
+      <header class="mb-6">
+        <div class="inline-block text-[11px] font-bold tracking-widest grad-text uppercase mb-3">
+          ◆ Runway Simulator 2040
+        </div>
+        <h1 class="text-[26px] leading-[1.3] font-extrabold text-white">
+          지금 그만두면<br/>
+          <span class="grad-text">몇 달이나</span> 버틸 수 있을까?
+        </h1>
+      </header>
+
+      <!-- Wizard Card -->
+      <div class="glass rounded-[32px] p-7">
+        <!-- Progress -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-[12px] font-bold grad-text tracking-widest" id="stepLabel">STEP 1 / 3</div>
+          <div class="text-[12px] font-bold text-slate-400" id="stepTitle">자산 설정</div>
+        </div>
+        <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden mb-8">
+          <div id="progressBar" class="progress-bar h-full rounded-full" style="width:33.33%"></div>
+        </div>
+
+        <div id="stepsWrap"></div>
+
+        <!-- Nav -->
+        <div class="flex items-center gap-3 mt-8">
+          <button id="prevBtn"
+            class="ghost-btn flex-1 rounded-[24px] py-[18px] font-bold text-[16px]">
+            ← 이전
+          </button>
+          <button id="nextBtn"
+            class="neon-cta flex-[1.7] rounded-[24px] py-[18px] text-white font-extrabold text-[16px]">
+            다음 →
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-500 mt-5 font-medium">
+        ※ 부업 매출은 안정성을 고려해 50%만 반영돼요
+      </p>
+    </section>
+
+    <!-- ============ RESULT SCREEN ============ -->
+    <section id="resultScreen" class="screen px-5 pt-10 pb-16 hidden">
+      <div class="text-[11px] font-bold tracking-widest grad-text uppercase mb-3">◆ Result</div>
+      <h2 class="text-[22px] leading-[1.35] font-extrabold text-white mb-6">당신의 생존 기간은</h2>
+
+      <div class="pop glass rounded-3xl p-8 text-center mb-6">
+        <div id="bigMonths" class="text-[64px] leading-none font-black grad-text tracking-tight">0</div>
+        <div class="text-slate-300 font-bold text-base mt-2">개월</div>
+        <div id="dayText" class="text-slate-500 text-sm mt-3 font-medium">(약 0일)</div>
+      </div>
+
+      <div class="glass rounded-3xl p-6 mb-6 text-[13px] font-medium leading-relaxed">
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">💰 현재 보유 자산</span><span id="sumAssets" class="font-bold text-white">0원</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">🎁 예상 퇴직금</span><span id="sumSeverance" class="font-bold text-white">0원</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">🫧 나의 월 고정 지출</span><span id="sumExpense" class="font-bold text-white">0원</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">💸 건보료 / 국민연금</span><span id="sumInsurance" class="font-bold text-white">0원</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">🏢 부업 매입 (운영비)</span><span id="sumCogs" class="font-bold text-white">0원</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-400">🚀 예상 월 매출</span><span id="sumRevenue" class="font-bold text-white">0원</span></div>
+        <div class="border-t border-white/10 mt-3 pt-3 flex justify-between"><span class="text-slate-400">📉 월 순지출</span><span id="sumBurn" class="font-extrabold grad-text">0원</span></div>
+      </div>
+
+      <div id="gradeBox" class="pop glass rounded-3xl p-6 mb-6">
+        <div class="flex items-center gap-2 mb-2">
+          <span id="gradeEmoji" class="text-2xl">🔥</span>
+          <span id="gradeTitle" class="text-lg font-extrabold text-white">등급</span>
+        </div>
+        <p id="gradeMsg" class="text-sm font-medium leading-relaxed text-slate-300"></p>
+      </div>
+
+      <div id="welfareBox" class="hidden pop rounded-3xl p-6 mb-8"
+           style="background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.25);">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-xl">💡</span>
+          <span class="text-base font-extrabold" style="color:#fecaca;">현실적인 생존 팁</span>
+        </div>
+        <p class="text-[13.5px] font-medium leading-relaxed text-slate-200">
+          퇴사 직후 바로 <b class="text-white">기초생활수급비</b>가 나오지는 않습니다
+          (엄격한 자산 실사 기준 존재). 대신 <b class="text-white">고용센터</b>를 방문해
+          <b class="text-white">실업급여(구직급여)</b> 조건에 부합하는지 확인하거나,
+          즉각적인 소득 공백을 메워줄 정부 <b class="text-white">‘긴급복지지원제도’</b>
+          신청이 훨씬 현실적입니다.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <button id="shareBtn" class="w-full font-bold text-[17px] rounded-2xl py-[18px] duration-300"
+          style="background:#fee500;color:#191f28;">💬 결과 카톡으로 공유하기</button>
+        <button id="resetBtn"
+          class="w-full glass text-white font-bold text-[17px] rounded-2xl py-[18px] duration-300 hover:bg-white/10">
+          다시 계산하기
+        </button>
+      </div>
+    </section>
+  </div>
+
+<script>
+  const parse = v => Number(String(v ?? '').replace(/[^0-9]/g, '')) || 0;
+  const fmt = n => n ? Number(n).toLocaleString('ko-KR') : '';
+  const display = n => (n > 0 ? fmt(n) + ' 원' : '');
+
+  const niceLabel = n => {
+    if (n === 50000000) return '+5천만';
+    if (n === 10000000) return '+1천만';
+    if (n === 1000000)  return '+100만';
+    if (n === 500000)   return '+50만';
+    if (n === 100000)   return '+10만';
+    if (n === 50000)    return '+5만';
+    return '+' + n.toLocaleString('ko-KR');
+  };
+
+  const steps = [
+    {
+      title: '자산 설정',
+      fields: [
+        { id: 'assets',    label: '💰 현재 보유 자산',  note: '예적금 · 주식 · 현금 등',    quicks: [1000000, 10000000, 50000000] },
+        { id: 'severance', label: '🎁 예상 퇴직금',     note: '세후 실수령액 기준',         quicks: [1000000, 10000000, 50000000] },
+      ]
+    },
+    {
+      title: '지출 설정',
+      fields: [
+        { id: 'expense',   label: '🫧 나의 월 고정 지출 (생활비)',     note: '월세 · 식비 · 통신비 · 구독 등',         quicks: [100000, 500000, 1000000] },
+        { id: 'insurance', label: '💸 퇴사 후 건보료 / 국민연금 (월)', note: '지역가입자 전환 시 평균 15~25만 원 발생', quicks: [50000, 100000, 500000] },
+      ]
+    },
+    {
+      title: '부업 / 창업 설정',
+      fields: [
+        { id: 'cogs',    label: '🏢 부업/창업 운영 매입 (월 고정)', note: '사무실 · 마케팅 · 솔루션 이용료 등', quicks: [100000, 500000, 1000000] },
+        { id: 'revenue', label: '🚀 퇴사 후 예상 월 매출',          note: '안정성을 위해 50%만 반영돼요',       quicks: [100000, 500000, 1000000] },
+      ]
+    },
+  ];
+
+  const stepsWrap = document.getElementById('stepsWrap');
+
+  const fieldCard = f => `
+    <div class="mb-8 last:mb-0">
+      <label for="${f.id}" class="block text-[16px] font-bold text-slate-100 mb-1.5">${f.label}</label>
+      <p class="text-[12.5px] text-slate-500 font-medium mb-4">${f.note}</p>
+      <input id="${f.id}" type="text" inputmode="numeric" autocomplete="off" placeholder="0 원"
+        class="neon-input w-full rounded-[28px] py-[18px] px-5 text-[19px] font-bold text-white placeholder-slate-600 text-left mb-4" />
+      <div class="w-full grid grid-cols-3 gap-3">
+        ${f.quicks.map(q => `
+          <button type="button" data-target="${f.id}" data-add="${q}"
+            class="quick-btn w-full text-[14px] font-extrabold rounded-[24px] py-3 px-2">${niceLabel(q)}</button>
+        `).join('')}
+      </div>
+      <button type="button" data-target="${f.id}" data-reset="1"
+        class="reset-btn w-full mt-3 text-[13px] font-bold rounded-[24px] py-3">초기화</button>
+    </div>
+  `;
+
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'step' + (i === 0 ? ' active' : '');
+    div.dataset.step = i;
+    div.innerHTML = s.fields.map(fieldCard).join('');
+    stepsWrap.appendChild(div);
+  });
+
+  // Inline formatting
+  document.querySelectorAll('#stepsWrap input').forEach(input => {
+    input.addEventListener('input', () => {
+      const n = parse(input.value);
+      input.value = display(n);
+      const pos = input.value.length - (n > 0 ? 2 : 0);
+      try { input.setSelectionRange(pos, pos); } catch(_) {}
+    });
+    input.addEventListener('blur', () => { input.value = display(parse(input.value)); });
+    input.addEventListener('focus', () => {
+      setTimeout(() => input.scrollIntoView({ behavior:'smooth', block:'center' }), 250);
+      const n = parse(input.value);
+      if (n > 0) {
+        const pos = input.value.length - 2;
+        requestAnimationFrame(() => { try { input.setSelectionRange(pos, pos); } catch(_) {} });
+      }
+    });
+  });
+
+  // Quick buttons
+  document.querySelectorAll('button[data-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      if (btn.dataset.reset) target.value = '';
+      else target.value = display(parse(target.value) + Number(btn.dataset.add));
+    });
+  });
+
+  // Wizard nav
+  let current = 0;
+  const total = steps.length;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const progressBar = document.getElementById('progressBar');
+  const stepLabel = document.getElementById('stepLabel');
+  const stepTitle = document.getElementById('stepTitle');
+
+  function showStep(i) {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    const el = document.querySelector(`.step[data-step="${i}"]`);
+    el.classList.remove('active'); void el.offsetWidth; el.classList.add('active');
+    progressBar.style.width = `${((i + 1) / total) * 100}%`;
+    stepLabel.textContent = `STEP ${i + 1} / ${total}`;
+    stepTitle.textContent = steps[i].title;
+    prevBtn.disabled = i === 0;
+    nextBtn.textContent = i === total - 1 ? '🚀 생존 기간 계산하기' : '다음 →';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  showStep(0);
+
+  prevBtn.addEventListener('click', () => { if (current > 0) showStep(--current); });
+  nextBtn.addEventListener('click', () => {
+    if (current < total - 1) showStep(++current);
+    else runCalculation();
+  });
+
+  function getGrade(months) {
+    if (months === Infinity || months >= 60) return { emoji:'🕊️', title:'자유인 (Freeman)', msg:'축하해요. 회사는 이제 당신의 취미입니다. 출근은 선택, 퇴근은 필수. 사장님이 당신 눈치 보는 단계.' };
+    if (months >= 24) return { emoji:'🚀', title:'준비된 창업가', msg:'사표 품에 넣고 다녀도 됩니다. 부장님 잔소리가 자장가로 들리기 시작할 거예요. 다만 진짜 던지기 전에 한 번만 더 생각하세요.' };
+    if (months >= 6)  return { emoji:'🙂', title:'시민', msg:'버틸 수는 있습니다. 단, 넷플릭스 끊고 배민 끊고 친구도 끊으면요. 사이드 프로젝트 하나 더 굴려 보는 걸 추천.' };
+    if (months >= 3)  return { emoji:'⛓️', title:'노예 (위태로움)', msg:'겨우 분기 하나 버티는 수준. 사표는 가방 깊숙이, 미소는 입꼬리 깊숙이. 통장이 당신을 회사에 묶어 두고 있어요.' };
+    return { emoji:'🚨', title:'노예 (긴급)', msg:'지금 던지면 다음 달 카드값이 당신을 던집니다. 우선 현금흐름 방어부터. 아래 현실 가이드 꼭 확인하세요.' };
+  }
+
+  function calculateRunway({ assets, severance, expense, insurance, cogs, revenue }) {
+    const total = assets + severance;
+    const burn = expense + insurance + cogs - revenue * 0.5;
+    if (burn <= 0) return { months: Infinity, days: Infinity, burn };
+    const months = total / burn;
+    return { months, days: Math.round(months * 30), burn };
+  }
+
+  function runCalculation() {
+    const data = {
+      assets:    parse(document.getElementById('assets').value),
+      severance: parse(document.getElementById('severance').value),
+      expense:   parse(document.getElementById('expense').value),
+      insurance: parse(document.getElementById('insurance').value),
+      cogs:      parse(document.getElementById('cogs').value),
+      revenue:   parse(document.getElementById('revenue').value),
+    };
+    const { months, days, burn } = calculateRunway(data);
+    const won = n => n.toLocaleString('ko-KR') + '원';
+
+    document.getElementById('sumAssets').textContent    = won(data.assets);
+    document.getElementById('sumSeverance').textContent = won(data.severance);
+    document.getElementById('sumExpense').textContent   = won(data.expense);
+    document.getElementById('sumInsurance').textContent = won(data.insurance);
+    document.getElementById('sumCogs').textContent      = won(data.cogs);
+    document.getElementById('sumRevenue').textContent   = won(data.revenue);
+    document.getElementById('sumBurn').textContent      = burn <= 0 ? '0원 이하 (매출이 지출을 덮어요)' : won(Math.round(burn));
+
+    document.getElementById('bigMonths').textContent = months === Infinity ? '∞' : months.toFixed(1);
+    document.getElementById('dayText').textContent   = months === Infinity ? '평생 가능 🎉' : `(약 ${days.toLocaleString('ko-KR')}일)`;
+
+    const g = getGrade(months);
+    document.getElementById('gradeEmoji').textContent = g.emoji;
+    document.getElementById('gradeTitle').textContent = g.title;
+    document.getElementById('gradeMsg').textContent   = g.msg;
+
+    const welfare = document.getElementById('welfareBox');
+    if (months !== Infinity && months < 3) welfare.classList.remove('hidden'); else welfare.classList.add('hidden');
+
+    document.getElementById('inputScreen').classList.add('hidden');
+    const result = document.getElementById('resultScreen');
+    result.classList.remove('hidden');
+    result.style.animation = 'none'; void result.offsetWidth; result.style.animation = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('resultScreen').classList.add('hidden');
+    const input = document.getElementById('inputScreen');
+    input.classList.remove('hidden');
+    input.style.animation = 'none'; void input.offsetWidth; input.style.animation = '';
+    current = 0; showStep(0);
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    alert('카톡 공유 기능은 곧 추가될 예정이에요 💬');
+  });
+</script>
+</body>
+</html>
